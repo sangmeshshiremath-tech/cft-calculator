@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>CFT Calculator — Weighty &amp; Semi-Weighty Checker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --md-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --md-standard: cubic-bezier(0.2, 0, 0, 1);
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #e2e8f0 0%, #f8fafc 45%, #f1f5f9 100%);
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Material 3 Ripple */
+    .md-ripple {
+      position: relative;
+      overflow: hidden;
+    }
+    .md-ripple-circle {
+      position: absolute;
+      border-radius: 9999px;
+      transform: scale(0);
+      background: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+      animation: rippleAnim 0.55s var(--md-standard) forwards;
+    }
+    .md-ripple-dark .md-ripple-circle {
+      background: rgba(15, 23, 42, 0.14);
+    }
+    @keyframes rippleAnim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    /* Smooth Status Hero & Spring Pop */
+    .status-hero {
+      transition: background 0.45s var(--md-standard), border-color 0.45s var(--md-standard), box-shadow 0.45s var(--md-standard);
+    }
+    .pop-in {
+      animation: badgePop 0.38s var(--md-spring);
+    }
+    @keyframes badgePop {
+      0% { transform: scale(0.86); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .gauge-marker {
+      transition: left 0.48s var(--md-spring);
+    }
+
+    /* 3D Isometric Animated Cargo Box */
+    .box-stage {
+      perspective: 700px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .iso-cube {
+      position: relative;
+      transform-style: preserve-3d;
+      transform: rotateX(-24deg) rotateY(-34deg);
+      animation: floatBox 4.2s ease-in-out infinite;
+      transition: width 0.45s var(--md-spring), height 0.45s var(--md-spring);
+    }
+    @keyframes floatBox {
+      0%, 100% { transform: rotateX(-24deg) rotateY(-34deg) translateY(0px); }
+      50% { transform: rotateX(-21deg) rotateY(-28deg) translateY(-6px); }
+    }
+    .cube-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      transition: background 0.45s var(--md-standard), transform 0.45s var(--md-spring), width 0.45s var(--md-spring), height 0.45s var(--md-spring);
+      backface-visibility: visible;
+    }
+
+    /* Material 3 Card Elevation */
+    .m3-card {
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -10px rgba(15, 23, 42, 0.09);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+
+    /* Material 3 Outlined Input */
+    .m3-field {
+      border-radius: 16px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+    .m3-field:focus {
+      background: #ffffff;
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+      outline: none;
+    }
+
+    /* Stagger Entrance */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(10px);
+      animation: fadeUp 0.45s var(--md-standard) forwards;
+    }
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Material 3 Top App Bar -->
+  <header class="bg-slate-950 text-white sticky top-0 z-30 shadow-md border-b border-amber-400/40">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 font-black text-base flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
+          CFT
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">CFT Calculator</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+              <i data-lucide="smartphone" class="w-3 h-3"></i> Material 3
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400">Weighty &amp; Account Party Goods • Instant Check</p>
+        </div>
+      </div>
+
+      <!-- Dimension Unit Segmented Pill -->
+      <div class="inline-flex rounded-full bg-slate-800/90 p-1 border border-slate-700" role="group" aria-label="Dimension Unit">
+        <button type="button" data-unit="in" class="unit-btn md-ripple px-3 py-1 text-xs font-bold rounded-full bg-amber-400 text-slate-950 shadow-sm transition">in</button>
+        <button type="button" data-unit="ft" class="unit-btn md-ripple px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">ft</button>
+        <button type="button" data-unit="cm" class="unit-btn md-ripple px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition">cm</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+
+    <!-- Quick Rule & Preset Bar -->
+    <div class="m3-card px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs fade-up" style="animation-delay: 40ms;">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <span class="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Rule:</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ≤ 11.9 Normal
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> 12–14.9 Semi-Weighty
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-rose-600"></span> 15+ Weighty
+        </span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400 font-medium">Try:</span>
+        <button type="button" data-preset="normal" class="preset-btn md-ripple md-ripple-dark px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 font-semibold transition">Normal</button>
+        <button type="button" data-preset="semi" class="preset-btn md-ripple md-ripple-dark px-2.5 py-1 rounded-full bg-slate-100 hover:bg-amber-100 hover:text-amber-800 text-slate-700 font-semibold transition">Semi</button>
+        <button type="button" data-preset="weighty" class="preset-btn md-ripple md-ripple-dark px-2.5 py-1 rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-800 text-slate-700 font-semibold transition">Weighty</button>
+      </div>
+    </div>
+
+    <!-- Main 2-Column Android Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left: Material 3 Input Sheet -->
+      <section class="lg:col-span-6 m3-card p-5 space-y-5 fade-up" style="animation-delay: 90ms;">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-sm">
+              <i data-lucide="package" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 leading-tight">Package Dimensions</h2>
+              <p class="text-[11px] text-slate-500">Enter L × W × H and Actual Weight</p>
+            </div>
+          </div>
+          <button id="resetBtn" type="button"
+            class="md-ripple md-ripple-dark inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Clear
+          </button>
+        </div>
+
+        <!-- L x W x H -->
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="lengthInput" class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">
+              Length (<span class="unit-label">in</span>)
+            </label>
+            <input id="lengthInput" type="number" inputmode="decimal" step="any" min="0" value="24" placeholder="0"
+              class="m3-field w-full px-3.5 py-3 text-xl font-extrabold text-slate-900" />
+          </div>
+          <div>
+            <label for="widthInput" class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">
+              Width (<span class="unit-label">in</span>)
+            </label>
+            <input id="widthInput" type="number" inputmode="decimal" step="any" min="0" value="18" placeholder="0"
+              class="m3-field w-full px-3.5 py-3 text-xl font-extrabold text-slate-900" />
+          </div>
+          <div>
+            <label for="heightInput" class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">
+              Height (<span class="unit-label">in</span>)
+            </label>
+            <input id="heightInput" type="number" inputmode="decimal" step="any" min="0" value="12" placeholder="0"
+              class="m3-field w-full px-3.5 py-3 text-xl font-extrabold text-slate-900" />
+          </div>
+        </div>
+
+        <!-- Weight + Qty -->
+        <div class="grid grid-cols-12 gap-3">
+          <div class="col-span-8">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="weightInput" class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Actual Weight</label>
+              <div class="inline-flex rounded-full bg-slate-100 p-0.5 border border-slate-200 text-[10px]">
+                <button type="button" data-wmode="perPkg" class="wmode-btn px-2.5 py-0.5 rounded-full font-bold bg-slate-900 text-white shadow-sm transition">Per Pkg</button>
+                <button type="button" data-wmode="total" class="wmode-btn px-2.5 py-0.5 rounded-full font-bold text-slate-500 hover:text-slate-900 transition">Total</button>
+              </div>
+            </div>
+            <div class="relative">
+              <input id="weightInput" type="number" inputmode="decimal" step="any" min="0" value="48" placeholder="0"
+                class="m3-field w-full pl-3.5 pr-11 py-3 text-xl font-extrabold text-slate-900" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">kg</span>
+            </div>
+          </div>
+          <div class="col-span-4">
+            <label for="qtyInput" class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">Pkgs</label>
+            <input id="qtyInput" type="number" inputmode="numeric" step="1" min="1" value="1"
+              class="m3-field w-full px-3.5 py-3 text-xl font-extrabold text-slate-900 text-center" />
+          </div>
+        </div>
+
+        <!-- CFT Conversion Factor Card (Default 8, Editable to 9 or anything) -->
+        <div class="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/70 border border-amber-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="factorInput" class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-amber-600"></i>
+              CFT Rate (kg / CFT)
+            </label>
+            <div class="flex items-center gap-1">
+              <button type="button" data-factor="6" class="factor-chip md-ripple md-ripple-dark w-8 h-7 text-xs font-bold rounded-full bg-white border border-amber-200 text-slate-700 hover:bg-amber-100 transition">6</button>
+              <button type="button" data-factor="8" class="factor-chip md-ripple w-8 h-7 text-xs font-bold rounded-full bg-amber-500 border border-amber-600 text-white shadow-sm transition">8</button>
+              <button type="button" data-factor="9" class="factor-chip md-ripple md-ripple-dark w-8 h-7 text-xs font-bold rounded-full bg-white border border-amber-200 text-slate-700 hover:bg-amber-100 transition">9</button>
+              <button type="button" data-factor="10" class="factor-chip md-ripple md-ripple-dark w-8 h-7 text-xs font-bold rounded-full bg-white border border-amber-200 text-slate-700 hover:bg-amber-100 transition">10</button>
+              <button type="button" data-factor="12" class="factor-chip md-ripple md-ripple-dark w-8 h-7 text-xs font-bold rounded-full bg-white border border-amber-200 text-slate-700 hover:bg-amber-100 transition">12</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="relative w-32 shrink-0">
+              <input id="factorInput" type="number" inputmode="decimal" step="any" min="0.1" value="8"
+                class="w-full rounded-xl border border-amber-300 bg-white pl-3 pr-12 py-2 text-base font-black text-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 focus:outline-none" />
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-400">kg/CFT</span>
+            </div>
+            <p class="text-xs text-amber-900/80 leading-snug">
+              Tap <strong>8</strong>, <strong>9</strong>, or type any custom rate for Account Party checks.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Animated Result + Live 3D Box Visualizer -->
+      <section class="lg:col-span-6 space-y-4 fade-up" style="animation-delay: 140ms;">
+
+        <!-- Animated Classification Hero Card -->
+        <div id="statusCard" class="status-hero rounded-3xl border-2 border-rose-300 bg-gradient-to-br from-rose-50 via-white to-rose-100/80 p-5 shadow-md">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <div class="sm:col-span-7 space-y-1.5">
+              <div class="inline-flex items-center gap-1.5">
+                <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
+                <p id="statusEyebrow" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">Live Result</p>
+              </div>
+              <h2 id="statusTitle" class="text-3xl sm:text-4xl font-black tracking-tight text-rose-900">WEIGHTY</h2>
+              <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                <span id="statusDensityPill" class="text-xs font-extrabold px-3 py-1 rounded-full bg-rose-600 text-white shadow-sm">16.00 kg/CFT</span>
+              </div>
+              <p id="statusSubtitle" class="text-xs text-rose-800/90 font-medium pt-1">
+                15.0 kg/CFT &amp; above — Weighty goods.
+              </p>
+            </div>
+
+            <!-- Live 3D Animated Package Preview -->
+            <div class="sm:col-span-5 flex flex-col items-center justify-center">
+              <div class="box-stage w-full">
+                <div id="isoCube" class="iso-cube" style="width: 78px; height: 48px;">
+                  <div id="faceFront" class="cube-face"></div>
+                  <div id="faceBack" class="cube-face"></div>
+                  <div id="faceRight" class="cube-face"></div>
+                  <div id="faceLeft" class="cube-face"></div>
+                  <div id="faceTop" class="cube-face"></div>
+                  <div id="faceBottom" class="cube-face"></div>
+                </div>
+              </div>
+              <span id="boxDimLabel" class="text-[11px] font-mono font-bold text-slate-500 -mt-2">24 × 18 × 12 in</span>
+            </div>
+          </div>
+
+          <!-- Animated Density Scale Bar -->
+          <div class="mt-4 pt-3 border-t border-slate-200/70">
+            <div class="relative h-3.5 rounded-full overflow-hidden flex bg-slate-200 shadow-inner">
+              <div class="h-full bg-emerald-500" style="width: 60%;"></div>
+              <div class="h-full bg-amber-400" style="width: 15%;"></div>
+              <div class="h-full bg-rose-600" style="width: 25%;"></div>
+            </div>
+            <div class="relative h-5 mt-1">
+              <div id="gaugeMarker" class="gauge-marker absolute -top-5 -translate-x-1/2 flex flex-col items-center" style="left: 80%;">
+                <div class="w-4 h-4 rounded-full bg-slate-950 border-2 border-white shadow-md"></div>
+              </div>
+              <div class="flex justify-between text-[11px] font-bold text-slate-600 pt-0.5">
+                <span>0</span>
+                <span class="text-emerald-700">11.9 Normal</span>
+                <span class="text-amber-700">12–14.9 Semi</span>
+                <span class="text-rose-700">15+ Weighty</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Material 3 Metric Cards -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="m3-card p-4">
+            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Total CFT</p>
+            <p id="resTotalCft" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums">3.00</p>
+            <p id="resPerPkgCft" class="text-xs text-slate-500 mt-0.5">3.00 / pkg × 1</p>
+          </div>
+          <div class="m3-card p-4">
+            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">CFT Weight (<span id="resFactorLabel">8</span> kg)</p>
+            <p class="text-2xl sm:text-3xl font-black text-amber-600 mt-1 tabular-nums"><span id="resCftWeight">24.00</span> <span class="text-sm font-bold">kg</span></p>
+            <p id="resCftFormula" class="text-xs text-slate-500 mt-0.5">3.00 × 8 kg</p>
+          </div>
+          <div class="m3-card p-4">
+            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Actual Weight</p>
+            <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 tabular-nums"><span id="resActualWeight">48.00</span> <span class="text-sm font-bold">kg</span></p>
+            <p id="resDensitySub" class="text-xs text-slate-500 mt-0.5">Density: 16.00 kg/CFT</p>
+          </div>
+          <div class="rounded-3xl bg-slate-950 text-white p-4 shadow-md border border-slate-800">
+            <div class="flex items-center justify-between gap-1">
+              <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Chargeable Wt</p>
+              <span id="resChargeBasis" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">Actual</span>
+            </div>
+            <p class="text-2xl sm:text-3xl font-black text-amber-400 mt-1 tabular-nums"><span id="resChargeWeight">48.00</span> <span class="text-sm font-bold">kg</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Higher of Actual / CFT</p>
+          </div>
+        </div>
+
+        <!-- Compact Formula Pill -->
+        <div class="m3-card px-4 py-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+          <span id="formulaText" class="font-mono text-[11px] sm:text-xs text-slate-700">
+            (24 × 18 × 12) ÷ 1728 = 3.00 CFT • 48 ÷ 3.00 = 16.00 kg/CFT
+          </span>
+          <span id="formulaUnitBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">Inches ÷ 1728</span>
+        </div>
+
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    (function () {
+      const state = {
+        unit: 'in',
+        weightMode: 'perPkg',
+        lastStatus: null,
+        animVals: { cft: 3, cftWt: 24, actWt: 48, chgWt: 48 }
+      };
+
+      const el = {
+        lengthInput: document.getElementById('lengthInput'),
+        widthInput: document.getElementById('widthInput'),
+        heightInput: document.getElementById('heightInput'),
+        weightInput: document.getElementById('weightInput'),
+        qtyInput: document.getElementById('qtyInput'),
+        factorInput: document.getElementById('factorInput'),
+
+        statusCard: document.getElementById('statusCard'),
+        statusDot: document.getElementById('statusDot'),
+        statusEyebrow: document.getElementById('statusEyebrow'),
+        statusTitle: document.getElementById('statusTitle'),
+        statusDensityPill: document.getElementById('statusDensityPill'),
+        statusSubtitle: document.getElementById('statusSubtitle'),
+        gaugeMarker: document.getElementById('gaugeMarker'),
+
+        isoCube: document.getElementById('isoCube'),
+        faceFront: document.getElementById('faceFront'),
+        faceBack: document.getElementById('faceBack'),
+        faceRight: document.getElementById('faceRight'),
+        faceLeft: document.getElementById('faceLeft'),
+        faceTop: document.getElementById('faceTop'),
+        faceBottom: document.getElementById('faceBottom'),
+        boxDimLabel: document.getElementById('boxDimLabel'),
+
+        resTotalCft: document.getElementById('resTotalCft'),
+        resPerPkgCft: document.getElementById('resPerPkgCft'),
+        resFactorLabel: document.getElementById('resFactorLabel'),
+        resCftWeight: document.getElementById('resCftWeight'),
+        resCftFormula: document.getElementById('resCftFormula'),
+        resActualWeight: document.getElementById('resActualWeight'),
+        resDensitySub: document.getElementById('resDensitySub'),
+        resChargeBasis: document.getElementById('resChargeBasis'),
+        resChargeWeight: document.getElementById('resChargeWeight'),
+
+        formulaText: document.getElementById('formulaText'),
+        formulaUnitBadge: document.getElementById('formulaUnitBadge'),
+        resetBtn: document.getElementById('resetBtn')
+      };
+
+      // Material 3 Ripple Effect
+      document.addEventListener('click', (e) => {
+        const target = e.target.closest('.md-ripple');
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height);
+        const circle = document.createElement('span');
+        circle.className = 'md-ripple-circle';
+        circle.style.width = circle.style.height = `${size}px`;
+        circle.style.left = `${e.clientX - rect.left - size / 2}px`;
+        circle.style.top = `${e.clientY - rect.top - size / 2}px`;
+        target.appendChild(circle);
+        setTimeout(() => circle.remove(), 580);
+      });
+
+      function parseNum(val) {
+        const n = parseFloat(val);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      }
+
+      // Smooth Animated Number Tween
+      let rafId = null;
+      function animateNumbers(targets) {
+        if (rafId) cancelAnimationFrame(rafId);
+        const start = { ...state.animVals };
+        const duration = 240;
+        const t0 = performance.now();
+
+        function step(now) {
+          const p = Math.min(1, (now - t0) / duration);
+          const ease = 1 - Math.pow(1 - p, 3);
+          state.animVals.cft = start.cft + (targets.cft - start.cft) * ease;
+          state.animVals.cftWt = start.cftWt + (targets.cftWt - start.cftWt) * ease;
+          state.animVals.actWt = start.actWt + (targets.actWt - start.actWt) * ease;
+          state.animVals.chgWt = start.chgWt + (targets.chgWt - start.chgWt) * ease;
+
+          el.resTotalCft.textContent = state.animVals.cft.toFixed(2);
+          el.resCftWeight.textContent = state.animVals.cftWt.toFixed(2);
+          el.resActualWeight.textContent = state.animVals.actWt.toFixed(2);
+          el.resChargeWeight.textContent = state.animVals.chgWt.toFixed(2);
+
+          if (p < 1) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            state.animVals = { ...targets };
+            el.resTotalCft.textContent = targets.cft.toFixed(2);
+            el.resCftWeight.textContent = targets.cftWt.toFixed(2);
+            el.resActualWeight.textContent = targets.actWt.toFixed(2);
+            el.resChargeWeight.textContent = targets.chgWt.toFixed(2);
+          }
+        }
+        rafId = requestAnimationFrame(step);
+      }
+
+      function classifyDensity(density) {
+        if (!Number.isFinite(density) || density <= 0) {
+          return {
+            label: 'ENTER WEIGHT',
+            desc: 'Enter Actual Weight (kg) to check Normal, Semi-Weighty, or Weighty.',
+            theme: 'slate'
+          };
+        }
+        if (density >= 15) {
+          return {
+            label: 'WEIGHTY',
+            desc: '15.0 kg/CFT & above — Weighty goods.',
+            theme: 'rose'
+          };
+        }
+        if (density >= 12) {
+          return {
+            label: 'SEMI-WEIGHTY',
+            desc: '12.0 to 14.9 kg/CFT — Semi-Weighty goods.',
+            theme: 'amber'
+          };
+        }
+        return {
+          label: 'NORMAL',
+          desc: 'Up to 11.9 kg/CFT — Normal goods.',
+          theme: 'emerald'
+        };
+      }
+
+      function update3DBox(L, W, H, theme) {
+        const maxDim = Math.max(L, W, H, 1);
+        const scale = 82 / maxDim;
+        const wPx = Math.max(24, Math.min(92, (L || 12) * scale));
+        const hPx = Math.max(20, Math.min(72, (H || 10) * scale));
+        const dPx = Math.max(20, Math.min(78, (W || 12) * scale));
+
+        const palettes = {
+          emerald: { top: '#34d399', front: '#10b981', side: '#059669' },
+          amber: { top: '#fbbf24', front: '#f59e0b', side: '#d97706' },
+          rose: { top: '#fb7185', front: '#e11d48', side: '#be123c' },
+          slate: { top: '#cbd5e1', front: '#94a3b8', side: '#64748b' }
+        };
+        const pal = palettes[theme] || palettes.slate;
+
+        el.isoCube.style.width = `${wPx}px`;
+        el.isoCube.style.height = `${hPx}px`;
+
+        el.faceFront.style.width = `${wPx}px`;
+        el.faceFront.style.height = `${hPx}px`;
+        el.faceFront.style.background = pal.front;
+        el.faceFront.style.transform = `translateZ(${dPx / 2}px)`;
+
+        el.faceBack.style.width = `${wPx}px`;
+        el.faceBack.style.height = `${hPx}px`;
+        el.faceBack.style.background = pal.side;
+        el.faceBack.style.transform = `rotateY(180deg) translateZ(${dPx / 2}px)`;
+
+        el.faceRight.style.width = `${dPx}px`;
+        el.faceRight.style.height = `${hPx}px`;
+        el.faceRight.style.left = `${(wPx - dPx) / 2}px`;
+        el.faceRight.style.background = pal.side;
+        el.faceRight.style.transform = `rotateY(90deg) translateZ(${wPx / 2}px)`;
+
+        el.faceLeft.style.width = `${dPx}px`;
+        el.faceLeft.style.height = `${hPx}px`;
+        el.faceLeft.style.left = `${(wPx - dPx) / 2}px`;
+        el.faceLeft.style.background = pal.front;
+        el.faceLeft.style.transform = `rotateY(-90deg) translateZ(${wPx / 2}px)`;
+
+        el.faceTop.style.width = `${wPx}px`;
+        el.faceTop.style.height = `${dPx}px`;
+        el.faceTop.style.top = `${(hPx - dPx) / 2}px`;
+        el.faceTop.style.background = pal.top;
+        el.faceTop.style.transform = `rotateX(90deg) translateZ(${hPx / 2}px)`;
+
+        el.faceBottom.style.width = `${wPx}px`;
+        el.faceBottom.style.height = `${dPx}px`;
+        el.faceBottom.style.top = `${(hPx - dPx) / 2}px`;
+        el.faceBottom.style.background = pal.side;
+        el.faceBottom.style.transform = `rotateX(-90deg) translateZ(${hPx / 2}px)`;
+      }
+
+      function computeCurrent() {
+        const L = parseNum(el.lengthInput.value);
+        const W = parseNum(el.widthInput.value);
+        const H = parseNum(el.heightInput.value);
+        const qtyRaw = parseInt(el.qtyInput.value, 10);
+        const qty = Number.isFinite(qtyRaw) && qtyRaw >= 1 ? qtyRaw : 1;
+        const factorRaw = parseFloat(el.factorInput.value);
+        const factor = Number.isFinite(factorRaw) && factorRaw > 0 ? factorRaw : 8;
+        const enteredWeight = parseNum(el.weightInput.value);
+        const totalActualWeight = state.weightMode === 'perPkg' ? enteredWeight * qty : enteredWeight;
+
+        let divisor = 1728;
+        let unitBadge = 'Inches ÷ 1728';
+        if (state.unit === 'ft') {
+          divisor = 1;
+          unitBadge = 'Feet (L×W×H)';
+        } else if (state.unit === 'cm') {
+          divisor = 28316.8466;
+          unitBadge = 'cm ÷ 28,316.85';
+        }
+
+        const perPkgCft = (L * W * H) / divisor;
+        const totalCft = perPkgCft * qty;
+        const cftWeight = totalCft * factor;
+        const density = totalCft > 0 && totalActualWeight > 0 ? totalActualWeight / totalCft : 0;
+        const classification = classifyDensity(density);
+        const chargeableWeight = Math.max(totalActualWeight, cftWeight);
+        const chargeBasis = totalActualWeight >= cftWeight && totalActualWeight > 0 ? 'Actual' : (cftWeight > 0 ? 'CFT Vol.' : '—');
+
+        return {
+          L, W, H, qty, factor, unitBadge, divisor,
+          perPkgCft, totalCft, cftWeight, totalActualWeight,
+          density, classification, chargeableWeight, chargeBasis
+        };
+      }
+
+      function updateFactorChips() {
+        const currentFactor = parseFloat(el.factorInput.value);
+        document.querySelectorAll('.factor-chip').forEach((btn) => {
+          const val = parseFloat(btn.dataset.factor);
+          if (val === currentFactor) {
+            btn.className = 'factor-chip md-ripple w-8 h-7 text-xs font-bold rounded-full bg-amber-500 border border-amber-600 text-white shadow-sm transition';
+          } else {
+            btn.className = 'factor-chip md-ripple md-ripple-dark w-8 h-7 text-xs font-bold rounded-full bg-white border border-amber-200 text-slate-700 hover:bg-amber-100 transition';
+          }
+        });
+      }
+
+      function renderCalculator() {
+        const c = computeCurrent();
+        updateFactorChips();
+
+        const themes = {
+          emerald: {
+            card: 'status-hero rounded-3xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-emerald-100/80 p-5 shadow-md',
+            dot: 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse',
+            eyebrow: 'text-[11px] font-extrabold uppercase tracking-wider text-emerald-700',
+            title: 'text-3xl sm:text-4xl font-black tracking-tight text-emerald-900',
+            pill: 'text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-600 text-white shadow-sm',
+            sub: 'text-xs text-emerald-800/90 font-medium pt-1'
+          },
+          amber: {
+            card: 'status-hero rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-amber-100/80 p-5 shadow-md',
+            dot: 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse',
+            eyebrow: 'text-[11px] font-extrabold uppercase tracking-wider text-amber-800',
+            title: 'text-3xl sm:text-4xl font-black tracking-tight text-amber-950',
+            pill: 'text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500 text-white shadow-sm',
+            sub: 'text-xs text-amber-900/90 font-medium pt-1'
+          },
+          rose: {
+            card: 'status-hero rounded-3xl border-2 border-rose-300 bg-gradient-to-br from-rose-50 via-white to-rose-100/80 p-5 shadow-md',
+            dot: 'w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse',
+            eyebrow: 'text-[11px] font-extrabold uppercase tracking-wider text-rose-700',
+            title: 'text-3xl sm:text-4xl font-black tracking-tight text-rose-900',
+            pill: 'text-xs font-extrabold px-3 py-1 rounded-full bg-rose-600 text-white shadow-sm',
+            sub: 'text-xs text-rose-800/90 font-medium pt-1'
+          },
+          slate: {
+            card: 'status-hero rounded-3xl border-2 border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-100 p-5 shadow-sm',
+            dot: 'w-2.5 h-2.5 rounded-full bg-slate-400',
+            eyebrow: 'text-[11px] font-extrabold uppercase tracking-wider text-slate-500',
+            title: 'text-2xl sm:text-3xl font-black tracking-tight text-slate-700',
+            pill: 'text-xs font-extrabold px-3 py-1 rounded-full bg-slate-500 text-white shadow-sm',
+            sub: 'text-xs text-slate-600 font-medium pt-1'
+          }
+        };
+
+        const t = themes[c.classification.theme];
+        el.statusCard.className = t.card;
+        el.statusDot.className = t.dot;
+        el.statusEyebrow.className = t.eyebrow;
+        el.statusTitle.className = t.title;
+        el.statusTitle.textContent = c.classification.label;
+        el.statusDensityPill.className = t.pill;
+        el.statusDensityPill.textContent = c.density > 0 ? `${c.density.toFixed(2)} kg/CFT` : '— kg/CFT';
+        el.statusSubtitle.className = t.sub;
+        el.statusSubtitle.textContent = c.classification.desc;
+
+        if (state.lastStatus !== c.classification.label) {
+          state.lastStatus = c.classification.label;
+          el.statusTitle.classList.remove('pop-in');
+          void el.statusTitle.offsetWidth;
+          el.statusTitle.classList.add('pop-in');
+        }
+
+        // Update 3D Animated Box & Gauge
+        update3DBox(c.L, c.W, c.H, c.classification.theme);
+        el.boxDimLabel.textContent = `${c.L} × ${c.W} × ${c.H} ${state.unit}`;
+
+        const pct = c.density > 0 ? Math.min(98, Math.max(2, (c.density / 20) * 100)) : 2;
+        el.gaugeMarker.style.left = `${pct}%`;
+
+        // Animate Metric Numbers
+        animateNumbers({
+          cft: c.totalCft,
+          cftWt: c.cftWeight,
+          actWt: c.totalActualWeight,
+          chgWt: c.chargeableWeight
+        });
+
+        el.resPerPkgCft.textContent = `${c.perPkgCft.toFixed(2)} / pkg × ${c.qty}`;
+        el.resFactorLabel.textContent = c.factor;
+        el.resCftFormula.textContent = `${c.totalCft.toFixed(2)} × ${c.factor} kg`;
+        el.resDensitySub.textContent = c.density > 0 ? `Density: ${c.density.toFixed(2)} kg/CFT` : 'Density: — kg/CFT';
+        el.resChargeBasis.textContent = c.chargeBasis;
+
+        el.formulaUnitBadge.textContent = c.unitBadge;
+        const divText = c.divisor === 1 ? '' : ` ÷ ${c.divisor === 1728 ? '1728' : '28316.85'}`;
+        el.formulaText.textContent = `(${c.L} × ${c.W} × ${c.H})${divText} × ${c.qty} = ${c.totalCft.toFixed(2)} CFT  •  ${c.totalActualWeight.toFixed(1)} ÷ ${c.totalCft.toFixed(2) || '0'} = ${c.density > 0 ? c.density.toFixed(2) : '—'} kg/CFT`;
+      }
+
+      [el.lengthInput, el.widthInput, el.heightInput, el.weightInput, el.qtyInput, el.factorInput].forEach((input) => {
+        input.addEventListener('input', renderCalculator);
+      });
+
+      // Unit Switcher
+      document.querySelectorAll('.unit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.unit = btn.dataset.unit;
+          document.querySelectorAll('.unit-btn').forEach((b) => {
+            const active = b.dataset.unit === state.unit;
+            b.className = active
+              ? 'unit-btn md-ripple px-3 py-1 text-xs font-bold rounded-full bg-amber-400 text-slate-950 shadow-sm transition'
+              : 'unit-btn md-ripple px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition';
+          });
+          document.querySelectorAll('.unit-label').forEach((lbl) => {
+            lbl.textContent = state.unit;
+          });
+          renderCalculator();
+        });
+      });
+
+      // Weight Mode Switcher
+      document.querySelectorAll('.wmode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.weightMode = btn.dataset.wmode;
+          document.querySelectorAll('.wmode-btn').forEach((b) => {
+            const active = b.dataset.wmode === state.weightMode;
+            b.className = active
+              ? 'wmode-btn px-2.5 py-0.5 rounded-full font-bold bg-slate-900 text-white shadow-sm transition'
+              : 'wmode-btn px-2.5 py-0.5 rounded-full font-bold text-slate-500 hover:text-slate-900 transition';
+          });
+          renderCalculator();
+        });
+      });
+
+      // Factor Chips
+      document.querySelectorAll('.factor-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.factorInput.value = btn.dataset.factor;
+          renderCalculator();
+        });
+      });
+
+      // Quick Presets
+      const presets = {
+        normal: { L: 24, W: 18, H: 12, qty: 1, weight: 28, factor: 8 },
+        semi: { L: 24, W: 18, H: 12, qty: 1, weight: 40, factor: 8 },
+        weighty: { L: 24, W: 18, H: 12, qty: 1, weight: 52, factor: 8 }
+      };
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = presets[btn.dataset.preset];
+          if (!p) return;
+          state.unit = 'in';
+          state.weightMode = 'perPkg';
+          document.querySelectorAll('.unit-btn').forEach((b) => {
+            const active = b.dataset.unit === 'in';
+            b.className = active
+              ? 'unit-btn md-ripple px-3 py-1 text-xs font-bold rounded-full bg-amber-400 text-slate-950 shadow-sm transition'
+              : 'unit-btn md-ripple px-3 py-1 text-xs font-bold rounded-full text-slate-300 hover:text-white transition';
+          });
+          document.querySelectorAll('.unit-label').forEach(lbl => { lbl.textContent = 'in'; });
+          document.querySelectorAll('.wmode-btn').forEach((b) => {
+            const active = b.dataset.wmode === 'perPkg';
+            b.className = active
+              ? 'wmode-btn px-2.5 py-0.5 rounded-full font-bold bg-slate-900 text-white shadow-sm transition'
+              : 'wmode-btn px-2.5 py-0.5 rounded-full font-bold text-slate-500 hover:text-slate-900 transition';
+          });
+          el.lengthInput.value = p.L;
+          el.widthInput.value = p.W;
+          el.heightInput.value = p.H;
+          el.qtyInput.value = p.qty;
+          el.weightInput.value = p.weight;
+          el.factorInput.value = p.factor;
+          renderCalculator();
+        });
+      });
+
+      // Reset
+      el.resetBtn.addEventListener('click', () => {
+        el.lengthInput.value = '';
+        el.widthInput.value = '';
+        el.heightInput.value = '';
+        el.weightInput.value = '';
+        el.qtyInput.value = '1';
+        renderCalculator();
+        el.lengthInput.focus();
+      });
+
+      renderCalculator();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
